@@ -1,0 +1,13 @@
+.DS_Store
+builds
+build
+bundle
+*.so
+*.o
+autoconfig.h
+Makevars
+config.log
+config.status
+.Rproj.user
+*.Rproj
+.Rbuildignore

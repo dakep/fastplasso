@@ -1,0 +1,146 @@
+AC_INIT(fastplasso, 0.2.1)
+
+: ${R_HOME=`R RHOME`}
+if test -z "${R_HOME}"; then
+  echo "could not determine R_HOME"
+  exit 1
+fi
+
+RBIN="${R_HOME}/bin/R"
+CXX11_NAME="CXX11"
+CXX11=`"${RBIN}" CMD config ${CXX11_NAME}`
+
+if test "${CXX11}" == "ERROR: no information for variable '${CXX11_NAME}'"; then
+    CXX11_NAME="CXX1X"
+fi
+
+CXX11=`"${RBIN}" CMD config ${CXX11_NAME}`
+CXX11STD=`"${RBIN}" CMD config ${CXX11_NAME}STD`
+CXX="${CXX11} ${CXX11STD}"
+CXXCPP=`"${RBIN}" CMD config CXXCPP`
+CXXFLAGS=`"${RBIN}" CMD config ${CXX11_NAME}FLAGS`
+CPPFLAGS=`"${RBIN}" CMD config CPPFLAGS`
+
+AC_PROG_CXX
+AC_PROG_CXXCPP
+
+################################################################################
+##
+## Check for necessary support by C++ compiler
+##
+################################################################################
+AC_LANG(C++)
+AC_CHECK_HEADERS(stdint.h inttypes.h climits cfloat)
+
+# Check for "restrict" support
+restrict_support="no"
+
+AC_MSG_CHECKING([whether C++ supports restrict keyword])
+AC_COMPILE_IFELSE([
+    AC_LANG_PROGRAM([[]],
+                [[double *restrict ptr;]])
+],
+[
+    AC_MSG_RESULT([yes])
+    AC_DEFINE([RESTRICT],[restrict])
+    restrict_support=yes
+],
+[AC_MSG_RESULT([no])]
+)
+
+if test $restrict_support != "yes"; then
+    AC_MSG_CHECKING([whether C++ supports __restrict__ keyword])
+    AC_COMPILE_IFELSE([
+        AC_LANG_PROGRAM([[]],
+                    [[double *__restrict__ ptr;]])
+    ],
+    [
+        AC_MSG_RESULT([yes])
+        AC_DEFINE([RESTRICT],[__restrict__])
+        restrict_support="yes"
+    ],
+    [AC_MSG_RESULT([no])]
+    )
+fi
+
+if test $restrict_support != "yes"; then
+    AC_MSG_CHECKING([whether C++ supports __restrict keyword])
+    AC_COMPILE_IFELSE([
+        AC_LANG_PROGRAM([[]],
+                    [[double *__restrict ptr;]])
+    ],
+    [
+        AC_MSG_RESULT([yes])
+        AC_DEFINE([RESTRICT],[__restrict])
+        restrict_support=yes
+    ],
+    [AC_MSG_RESULT([no])]
+    )
+fi
+
+##
+## check for -restrict CXXFLAGS support
+##
+oldCXXflags="$CXXFLAGS"
+CXXFLAGS="$CXXFLAGS -restrict"
+AC_MSG_CHECKING([whether C++ supports -restrict])
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([])],
+    [AC_MSG_RESULT([yes])]
+    [RESTRICT_CXXFLAGS=-restrict],
+    [AC_MSG_RESULT([no])]
+)
+CXXFLAGS="$oldCXXflags"
+AC_SUBST([RESTRICT_CXXFLAGS])
+
+
+##
+## Check for OpenMP support
+##
+AC_OPENMP
+
+# since some systems have broken OMP libraries
+# we also check that the actual package will work
+ac_pkg_openmp_cxx=no
+if test -n "${OPENMP_CXXFLAGS}"; then
+  AC_MSG_CHECKING([if OpenMP works in C++])
+  AC_LANG_CONFTEST(
+  [AC_LANG_PROGRAM([[#include <omp.h>]], [[ return omp_get_num_threads (); ]])])
+  PKG_CFLAGS="${OPENMP_CXXFLAGS}" PKG_LIBS="${OPENMP_CXXFLAGS}" "$RBIN" CMD SHLIB conftest.c 1>&AS_MESSAGE_LOG_FD 2>&AS_MESSAGE_LOG_FD && "$RBIN" --vanilla -q -e "dyn.load(paste('conftest',.Platform\$dynlib.ext,sep=''))" 1>&AS_MESSAGE_LOG_FD 2>&AS_MESSAGE_LOG_FD && ac_pkg_openmp_cxx=yes
+  AC_MSG_RESULT([${ac_pkg_openmp_cxx}])
+fi
+
+# if ${ac_pkg_openmp_cxx} = "yes" then we have OMP, otherwise it will be "no"
+if test "${ac_pkg_openmp_cxx}" = no; then
+  OPENMP_CXXFLAGS=''
+else
+  AC_DEFINE([HAVE_OPENMP_CXX])
+fi
+
+AC_SUBST(OPENMP_CXXFLAGS)
+
+##
+## Check for STL C++11 bug where std::vector.erase does not accept a const_iterator
+##
+AC_MSG_CHECKING([if STL has bugous vector.erase])
+AC_COMPILE_IFELSE(
+    [
+        AC_LANG_PROGRAM([[
+            #include <vector>
+        ]], [[
+            std::vector<int> tmp {0, 1, 2, 3, 4, 5};
+            std::vector<int>::const_iterator it = tmp.cbegin();
+            it = tmp.erase(it);
+        ]])
+    ],
+    [
+        AC_MSG_RESULT([no])
+    ],
+    [
+        AC_MSG_RESULT([yes])
+        AC_DEFINE(STL_ERASE_CONSTITERATOR_BUG)
+    ]
+)
+
+AC_CONFIG_HEADERS([src/autoconfig.h])
+AC_CONFIG_FILES([src/Makevars])
+AC_OUTPUT

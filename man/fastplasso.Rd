@@ -4,15 +4,19 @@
 \alias{fastplasso}
 \title{(Post-)LASSO Estimates of Regression}
 \usage{
-fastplasso(x, y, keep, intercept = TRUE, eps = 1e-12, use_gram)
+fastplasso(x, y, keep, lambda, intercept = TRUE, eps = 1e-12, use_gram)
 }
 \arguments{
 \item{x}{data matrix with predictors}
 
 \item{y}{response vector}
 
-\item{keep}{what steps (i.e., nr. of active variables) to keep. If missing or NULL, all
-steps are kept.}
+\item{keep}{what steps (i.e., nr. of active variables) to keep. If missing or \code{NULL} and
+\code{lambda} is also missing or \code{NULL}, all steps are kept.}
+
+\item{lambda}{what steps (in terms of the regularization parameter lambda) to keep.
+If missing or \code{NULL} and \code{lambda} is also missing or \code{NULL}, all steps
+are kept.}
 
 \item{intercept}{should an intercept be estimated?}
 

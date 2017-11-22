@@ -21,7 +21,7 @@ public:
     LassoEstimator(const mat &x, const vec &y, const bool intercept, const double eps, const bool use_gram);
     ~LassoEstimator();
 
-    void compute_full_path(const std::vector<uword>& keep_active);
+    void compute_full_path(const std::vector<uword>& keep_active, const std::vector<double>& keep_lambda);
 
     sp_mat get_lasso_estimates() const;
     sp_mat get_postlasso_estimates() const;

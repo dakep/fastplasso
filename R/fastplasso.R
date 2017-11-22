@@ -13,8 +13,11 @@
 #'
 #' @param x data matrix with predictors
 #' @param y response vector
-#' @param keep what steps (i.e., nr. of active variables) to keep. If missing or NULL, all
-#'      steps are kept.
+#' @param keep what steps (i.e., nr. of active variables) to keep. If missing or \code{NULL} and
+#'      \code{lambda} is also missing or \code{NULL}, all steps are kept.
+#' @param lambda what steps (in terms of the regularization parameter lambda) to keep.
+#'      If missing or \code{NULL} and \code{lambda} is also missing or \code{NULL}, all steps
+#'      are kept.
 #' @param intercept should an intercept be estimated?
 #' @param eps numeric tolerance level. Any (absolute) value smaller than this is
 #'      effectively 0.
@@ -34,7 +37,7 @@
 #' @importFrom Rcpp evalCpp
 #' @useDynLib fastplasso, .registration = TRUE
 #' @export
-fastplasso <- function(x, y, keep, intercept = TRUE, eps = 1e-12, use_gram) {
+fastplasso <- function(x, y, keep, lambda, intercept = TRUE, eps = 1e-12, use_gram) {
     opts <- list(
         eps = as.numeric(eps)[1L],
         use_gram = TRUE
@@ -71,7 +74,14 @@ fastplasso <- function(x, y, keep, intercept = TRUE, eps = 1e-12, use_gram) {
         keep <- integer(0L)
     }
 
-    keep <- sort(as.integer(keep));
+    if (missing(lambda)) {
+        lambda <- numeric(0L)
+    } else if (is.null(lambda)) {
+        lambda <- numeric(0L)
+    }
+
+    keep <- sort(as.integer(keep))
+    lambda <- sort(as.numeric(lambda), decreasing = TRUE)
 
     plassores <- .Call(
         C_fastplasso,
@@ -79,6 +89,7 @@ fastplasso <- function(x, y, keep, intercept = TRUE, eps = 1e-12, use_gram) {
         y,
         intercept,
         keep,
+        lambda,
         opts
     )
 

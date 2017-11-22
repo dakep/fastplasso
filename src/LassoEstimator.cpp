@@ -117,7 +117,7 @@ LassoEstimator::~LassoEstimator()
 {}
 
 
-void LassoEstimator::compute_full_path(const std::vector<uword>& keep_active)
+void LassoEstimator::compute_full_path(const std::vector<uword>& keep_active, const std::vector<double>& keep_lambda)
 {
     /*
      * START of fastLasso algorithm from Andreas Alfons from
@@ -125,13 +125,14 @@ void LassoEstimator::compute_full_path(const std::vector<uword>& keep_active)
      */
     const uword n = this->x_orig.n_rows;
     const uword p = this->x_orig.n_cols;
-    const bool apply_filter = (keep_active.size() > 0);
+    const bool apply_filter = (keep_active.size() > 0) || (keep_lambda.size() > 0);
 
     uword j;
     sword ri;
 
     this->mean_y = 0;
     double max_cor;
+    double lambda;
     double tmp;
 
     vec cor_y;
@@ -144,7 +145,8 @@ void LassoEstimator::compute_full_path(const std::vector<uword>& keep_active)
     std::vector<double> cor_signs;
     std::vector<uword> active;
     std::vector<uword> inactive;
-    auto keep_active_it = keep_active.begin();
+    auto keep_active_it = keep_active.cbegin();
+    auto keep_lambda_it = keep_lambda.cbegin();
 
     /*
      * Center response if requested
@@ -382,25 +384,35 @@ void LassoEstimator::compute_full_path(const std::vector<uword>& keep_active)
          * add current coefs to list
          */
         bool add_to_list = !apply_filter;
+        lambda = max_cor / n;
 
         if (apply_filter) {
-            while (keep_active_it != keep_active.end() && active.size() > *keep_active_it) {
+            while (keep_active_it != keep_active.cend() && active.size() > *keep_active_it) {
                 ++keep_active_it;
+            }
+            while (keep_lambda_it != keep_lambda.cend() && lambda < *keep_lambda_it) {
+                ++keep_lambda_it;
+                add_to_list = true;
             }
 
             /*
-             * The number of active variables is larger than all `keep_active`.
+             * The number of active variables is larger than all `keep_active` and lambda is smaller
+             * then all `keep_lambda`.
              * --> We can stop!
              */
-            if (keep_active_it == keep_active.end()) {
-                break;
+            if (!add_to_list) {
+                if (keep_active_it == keep_active.cend()) {
+                    if (keep_lambda_it == keep_lambda.cend()) {
+                        break;
+                    }
+                } else {
+                    add_to_list = (active.size() == *keep_active_it);
+                }
             }
-
-            add_to_list = (active.size() == *keep_active_it);
         }
 
         if (add_to_list) {
-            this->lambda_seq.push_front(max_cor / n);
+            this->lambda_seq.push_front(lambda);
             this->lasso_coefs.push_front(make_sp_coef(active, active_coef_vals, this->est_intercept, p));
             if (this->est_intercept) {
                 (*this->lasso_coefs.begin())(0) = this->mean_y -

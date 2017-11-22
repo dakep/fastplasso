@@ -29,7 +29,7 @@ static inline void getMatDims(SEXP matrix, int* nrows, int* ncols);
  * .C entry point definitions for R
  */
 static const R_CallMethodDef exportedCallMethods[] = {
-    {"C_fastplasso", (DL_FUNC) &C_fastplasso, 5},
+    {"C_fastplasso", (DL_FUNC) &C_fastplasso, 6},
     {NULL, NULL, 0}
 };
 
@@ -51,16 +51,19 @@ RcppExport SEXP C_fastplasso(
     SEXP Ry,
     SEXP Rintercept,
     SEXP Rkeep,
+    SEXP Rlambda,
     SEXP Roptions
 )
 {
     int nobs, nvar;
     const R_len_t nkeep = Rf_length(Rkeep);
+    const R_len_t nlambda = Rf_length(Rlambda);
     getMatDims(Rx, &nobs, &nvar);
 
     const mat x(REAL(Rx), nobs, nvar, false, true);
     const vec y(REAL(Ry), nobs, false, true);
     const std::vector<uword> keep(INTEGER(Rkeep), INTEGER(Rkeep) + nkeep);
+    const std::vector<double> lambda_seq(REAL(Rlambda), REAL(Rlambda) + nlambda);
     const Options opts = listToOptions(Roptions);
     List retList;
     const bool estimate_intercept = (bool) *INTEGER(Rintercept);
@@ -68,7 +71,7 @@ RcppExport SEXP C_fastplasso(
     BEGIN_RCPP
 
     LassoEstimator est(x, y, estimate_intercept, opts.get("eps", DEFAULT_EPS), opts.get("use_gram", DEFAULT_USE_GRAM));
-    est.compute_full_path(keep);
+    est.compute_full_path(keep, lambda_seq);
 
     retList = List::create(
         Named("lasso_coefficients") = est.get_lasso_estimates(),

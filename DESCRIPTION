@@ -1,8 +1,8 @@
 Package: fastplasso
 Type: Package
 Title: Fast PLASSO Implementation Using the LARS Algorithm
-Version: 0.2.1
-Date: 2017-10-19
+Version: 0.3.0
+Date: 2017-11-21
 Authors@R: c(
     person("David", "Kepplinger", , "david.kepplinger@gmail.com",
         role = c("aut", "cre"))

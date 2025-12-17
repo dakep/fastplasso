@@ -2,7 +2,7 @@
 
 S3method(coef,fastplasso)
 export(fastplasso)
-importClassesFrom(Matrix,dgCMatrix)
+importClassesFrom(Matrix,dsparseVector)
 importFrom(Matrix,drop)
 importFrom(Rcpp,evalCpp)
 useDynLib(fastplasso, .registration = TRUE)

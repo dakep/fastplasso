@@ -1,18 +1,18 @@
 /*
  * config.h
- * pense
+ * fastplasso
  *
  * Created by David Kepplinger on 2016-01-22.
  * Copyright (c) 2015 David Kepplinger. All rights reserved.
  *
- * This file is part of the R package pense.
+ * This file is part of the R package fastplasso.
  *
- * pense is free software: you can redistribute it and/or modify
+ * fastplasso is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 2 of the License, or
  * (at your option) any later version.
  *
- * pense is distributed in the hope that it will be useful,
+ * fastplasso is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
@@ -21,37 +21,13 @@
  * along with R. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef pense_config_h
-#define pense_config_h
-
-#include "autoconfig.h"
-
-#ifdef HAVE_INTTYPES_H
-#   include <inttypes.h>
-#endif
-
-#ifdef HAVE_STDINT_H
-#   include <stdint.h>
-#endif
+#ifndef fastplasso_config_h
+#define fastplasso_config_h
 
 #ifndef DEBUG
 #   define ARMA_NO_DEBUG
 #endif
 
-#ifndef HAVE_OPENMP_CXX
-#   define ARMA_DONT_USE_OPENMP
-#endif
-
 #define NUMERIC_EPS 1e-32
 
-#ifndef __cplusplus
-#   undef RESTRICT
-#   define RESTRICT restrict
-#elif !defined(RESTRICT)
-#   define RESTRICT
 #endif
-
-
-#endif
-
-

@@ -4,25 +4,24 @@
 \alias{coef.fastplasso}
 \title{Extract Model Coefficients}
 \usage{
-\method{coef}{fastplasso}(object, s, what = c("plasso", "lasso"),
-  sparse = TRUE, ...)
+\method{coef}{fastplasso}(object, s, what = c("plasso", "lasso"), sparse = TRUE, ...)
 }
 \arguments{
 \item{object}{a fastplasso estimate to extract coefficients from.}
 
-\item{s}{the number of variables in the model (for \code{what="plasso"}) or the value of the
-penalty parameter (for \code{what="lasso"}).}
+\item{s}{the number of variables in the model (for `what="plasso"`) or the value of the
+penalty parameter (for `what="lasso"`).}
+
+\item{what}{Whether `s` refers to the number of non-zero coefficients (`plasso`) or
+the penalization strength (`lasso`).}
 
 \item{sparse}{return a sparse vector or a dense (base R) numeric vector}
 
 \item{...}{currently not used.}
-
-\item{correction}{should a correction factor be applied to the EN estimate?
-See \code{\link{elnet}} for details on the applied correction.}
 }
 \value{
-if \code{sparse = FALSE} a numeric vector of size \eqn{p + 1}.
-     Otherwise a sparse matrix with one column and \eqn{p + 1} rows.
+if `sparse = FALSE` a numeric vector of size \eqn{p + 1}.
+   Otherwise a sparse vector.
 }
 \description{
 Extract Model Coefficients

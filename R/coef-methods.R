@@ -1,65 +1,72 @@
 #' Extract Model Coefficients
 #'
 #' @param object a fastplasso estimate to extract coefficients from.
-#' @param s the number of variables in the model (for \code{what="plasso"}) or the value of the
-#'      penalty parameter (for \code{what="lasso"}).
+#' @param s the number of variables in the model (for `what="plasso"`) or the value of the
+#'    penalty parameter (for `what="lasso"`).
 #' @param sparse return a sparse vector or a dense (base R) numeric vector
-#' @param correction should a correction factor be applied to the EN estimate?
-#'       See \code{\link{elnet}} for details on the applied correction.
+#' @param what Whether `s` refers to the number of non-zero coefficients (`plasso`) or
+#'   the penalization strength (`lasso`).
 #' @param ... currently not used.
-#' @return if \code{sparse = FALSE} a numeric vector of size \eqn{p + 1}.
-#'      Otherwise a sparse matrix with one column and \eqn{p + 1} rows.
+#' @return if `sparse = FALSE` a numeric vector of size \eqn{p + 1}.
+#'    Otherwise a sparse vector.
 #'
 #' @importFrom Matrix drop
-#' @importClassesFrom Matrix dgCMatrix
-#'
+#' @importClassesFrom Matrix dsparseVector
 #'
 #' @export
 coef.fastplasso <- function(object, s, what = c("plasso", "lasso"), sparse = TRUE, ...) {
-    what <- match.arg(what)
+  what <- match.arg(what)
 
-    res <- switch(
-        what,
-        plasso = .plasso_coefs(object, s),
-        lasso = .lasso_coefs(object, s)
-    )
+  res <- switch(what, plasso = .plasso_coefs(object, s), lasso = .lasso_coefs(object, s))
 
-    if (!isTRUE(sparse)) {
-        return(drop(as.matrix(res)))
-    }
+  if (!isTRUE(sparse)) {
+    return(as.numeric(res))
+  }
 
-    return(res)
+  return(res)
 }
 
 .plasso_coefs <- function(object, nkeep) {
-    nvars <- diff(object$plasso_coefficients@p) - object$has_intercept
-    ret_cols <- match(nkeep, nvars)
-    if (length(ret_cols) == 0L || anyNA(ret_cols)) {
-        warning("requested nr. of variables not available")
-        return(numeric(0L))
+  nvars <- sapply(object$plasso, \(x) length(x$beta@i) )
+  unlist(lapply(nkeep, function (nk) {
+    ret_ind <- match(nk, nvars)
+    if (length(ret_ind) == 0L || anyNA(ret_ind)) {
+      warning(sprintf("requested number of variables (%d) not available", nk))
+      return(list())
     }
-    return(object$plasso_coefficients[ , ret_cols, drop = FALSE])
+
+    object$plasso[ret_ind]
+  }), recursive = FALSE, use.names = FALSE)
 }
 
 
 .lasso_coefs <- function(object, lambda) {
-    lambda_res <- lapply(lambda, function (l) {
-        if (l >= max(object$lambda_seq)) {
-            return(object$lasso_coefficients[ , ncol(object$lasso_coefficients), drop = FALSE])
-        } else if (l <= min(object$lambda_seq)) {
-            return(object$lasso_coefficients[ , 1L, drop = FALSE])
-        }
+  lambda_seq <- unlist(lapply(object$lasso, `[[`, 'lambda'))
+  if (length(lambda_seq) == 0L) {
+    stop("No LASSO solutions computed.")
+  }
+  lapply(lambda, \(l) {
+    if (l >= max(lambda_seq)) {
+      return(object$lasso[[length(object$lasso)]])
+    } else if (l <= min(lambda_seq)) {
+      return(object$lasso[[1L]])
+    }
 
-        upper_lambda_ind <- min(which(l <= object$lambda_seq))
-        lower_lambda_ind <- max(which(l >= object$lambda_seq))
+    upper_lambda_ind <- min(which(l <= lambda_seq))
+    lower_lambda_ind <- max(which(l >= lambda_seq))
 
-        interp_coef <- ((l - object$lambda_seq[lower_lambda_ind]) * object$lasso_coefficients[ , upper_lambda_ind, drop = FALSE] +
-            (object$lambda_seq[upper_lambda_ind] - l) * object$lasso_coefficients[ , lower_lambda_ind, drop = FALSE]) /
-                (object$lambda_seq[upper_lambda_ind] - object$lambda_seq[lower_lambda_ind])
+    if (upper_lambda_ind == lower_lambda_ind) {
+      return(object$lasso[[upper_lambda_ind]])
+    }
 
-        return(interp_coef)
-    })
+    interp_beta <- ((l - lambda_seq[[lower_lambda_ind]]) * object$lasso[[upper_lambda_ind]]$beta +
+      (lambda_seq[[upper_lambda_ind]] - l) * object$lasso[[lower_lambda_ind]]$beta) /
+        (lambda_seq[[upper_lambda_ind]] - lambda_seq[[lower_lambda_ind]])
+    interp_int <- ((l - lambda_seq[[lower_lambda_ind]]) * object$lasso[[upper_lambda_ind]]$intercept +
+      (lambda_seq[[upper_lambda_ind]] - l) * object$lasso[[lower_lambda_ind]]$intercept) /
+        (lambda_seq[[upper_lambda_ind]] - lambda_seq[[lower_lambda_ind]])
 
-    return(do.call(cbind, lambda_res))
+    list(intercept = interp_int, beta = interp_beta, lambda = l)
+  })
 }
 

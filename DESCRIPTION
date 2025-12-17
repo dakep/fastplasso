@@ -1,29 +1,25 @@
 Package: fastplasso
 Type: Package
 Title: Fast PLASSO Implementation Using the LARS Algorithm
-Version: 0.3.0
-Date: 2017-11-21
+Version: 0.9.1
+Date: 2025-12-17
 Authors@R: c(
     person("David", "Kepplinger", , "david.kepplinger@gmail.com",
         role = c("aut", "cre"))
     )
-Copyright: See the file COPYRIGHTS for copyright details on some of the
-    functions and algorithms used.
 Encoding: UTF-8
 Biarch: true
-Description: Fast (P)LASSO using the LARS algorithm. It computes the
+Description: Fast (Post-)LASSO using the LARS algorithm.
 Depends:
-    R (>= 3.1.0),
+    R (>= 4.1.0),
     Matrix
 Imports:
-    Rcpp,
-    methods
+    Rcpp
 LinkingTo:
     Rcpp,
-    RcppArmadillo
+    RcppArmadillo (>= 0.9.880)
 Suggests:
-    testthat,
-    lars
+    testthat
 License: GPL (>= 2)
 NeedsCompilation: yes
-RoxygenNote: 6.0.1
+RoxygenNote: 7.3.3

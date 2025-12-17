@@ -4,7 +4,7 @@
 \alias{fastplasso}
 \title{(Post-)LASSO Estimates of Regression}
 \usage{
-fastplasso(x, y, keep, lambda, intercept = TRUE, eps = 1e-12, use_gram)
+fastplasso(x, y, keep, lambda, intercept = TRUE, eps, use_gram)
 }
 \arguments{
 \item{x}{data matrix with predictors}
@@ -20,32 +20,19 @@ are kept.}
 
 \item{intercept}{should an intercept be estimated?}
 
-\item{eps}{numeric tolerance level. Any (absolute) value smaller than this is
-effectively 0.}
-
-\item{use_gram}{use a precomputed Gram matrix (if \code{TRUE}) or not (\code{FALSE}).
-By default this depends on the size of the problem. For small to medium problems
-precomputing the Gram matrix is significantly faster. For large problems,
-the possible speed gains are lost due to the large size of the Gram matrix.}
+\item{eps, use_gram}{deprecated and ignored.}
 }
 \value{
 \item{lambda}{vector of lambda values.}
- \item{lasso_coefficients}{matrix of LASSO regression coefficients. Each
-     column corresponds to the estimate for the lambda value at the same
-     index.}
- \item{plasso_coefficients}{matrix of PLASSO regression coefficients. Each
-     column corresponds to the estimate for the lambda value at the same
-     index.}
+ \item{lasso}{list of LASSO regression coefficients.}
+ \item{plasso_coefficients}{list of PLASSO regression coefficients.}
 }
 \description{
 Estimate the LASSO and Post-LASSO (PLASSO) regression coefficients.
 }
 \details{
 This solves the minimization problem
-\deqn{\frac{1}{2 N} RSS + \lambda \left(
-        \frac{(1 - \alpha)} {2} \| \beta \|_2^2 + \alpha \| \beta \|_1
- \right)}{
-     (1/2N) RSS + \lambda * (
-         (1 - \alpha) / 2 * L2(\beta)^2 + \alpha * L1(\beta)
- )}
+\deqn{\frac{1}{2 N} RSS + \lambda \| \beta \|_1}{
+   (1/2N) RSS + \lambda * || \beta ||_1
+ }
 }

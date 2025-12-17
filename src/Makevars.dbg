@@ -1,6 +1,5 @@
-CXX_STD = CXX11
 PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
 
 ## Debug!
 PKG_OPTFLAGS = -O0 -g
-PKG_CXXFLAGS= -pipe -Wall -Wextra -pedantic -Wno-unused-parameter -DDEBUG -D__STDC_LIMIT_MACROS @RESTRICT_CXXFLAGS@
+PKG_CXXFLAGS= -pipe -Wall -Wextra -pedantic -Wno-unused-parameter -DDEBUG @RESTRICT_CXXFLAGS@
